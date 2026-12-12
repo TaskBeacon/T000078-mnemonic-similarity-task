@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Any
+from pathlib import Path
 
 from psyflow import StimUnit, next_trial_id, set_trial_context
 
@@ -32,6 +33,8 @@ def run_trial(
     duration = float(settings.object_duration)
     data: dict[str, Any] = {
         "trial_id": trial_id,
+        "subject_id": settings.subject_id,
+        "run_mode": settings.run_mode,
         "phase": phase,
         "block_id": str(block_id or phase),
         "block_idx": int(block_idx or 0),
@@ -39,7 +42,8 @@ def run_trial(
         "condition_id": condition_id,
         "pair_id": int(plan["pair_id"]),
         "image_member": str(plan["image_member"]),
-        "image_path": str(plan["image_path"]),
+        "image_file": Path(plan["image_path"]).name,
+        "image_path": "assets/objects/" + Path(plan["image_path"]).name,
         "lure_bin": plan["lure_bin"],
         "correct_key": correct_key,
     }
@@ -62,7 +66,7 @@ def run_trial(
     )
     unit = (
         StimUnit("object", win, kb, runtime=trigger_runtime)
-        .add_stim(stim_bank.rebuild("object_image", image=plan["image_path"]))
+        .add_stim(stim_bank.rebuild("object_image", image=plan["image_path"], size=plan["image_size"]))
         .add_stim(stim_bank.get("study_prompt" if phase == "study" else "test_prompt"))
     )
     set_trial_context(
@@ -97,7 +101,7 @@ def run_trial(
     rt = unit.get_state("rt", None)
     data.update(
         response_key=str(response or ""),
-        response_rt=float(rt) if isinstance(rt, (int, float)) else None,
+        response_rt=float(rt) if response and isinstance(rt, (int, float)) else None,
         correct=(str(response) == correct_key) if phase == "test" and response else None,
         timed_out=response is None,
     )

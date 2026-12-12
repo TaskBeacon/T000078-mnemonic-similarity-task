@@ -51,7 +51,7 @@ The object is displayed for 2.0 s and the ISI lasts 0.5 s, matching the official
 
 - Response mapping: study `V=室内`, `N=室外`; test `V=旧`, `B=相似`, `N=新`.
 - Response key source: config task fields.
-- Missing-response policy: record timeout; do not impute a category.
+- Missing-response policy: record timeout without imputing a category. Test accuracy and category rates use all presented trials in their respective denominators. Mean RT uses valid responses only.
 - Correctness logic: test response matches the item class mapping above. Study judgments are incidental and therefore not scored for semantic accuracy because the released stimulus set does not include an authoritative indoor/outdoor key.
 - Reward/penalty updates: none.
 - Running metrics: response rate and mean RT; final metrics additionally include `LDI=P(Similar|Lure)-P(Similar|Foil)` and `REC=P(Old|Target)-P(Old|Foil)`.
@@ -61,7 +61,7 @@ The object is displayed for 2.0 s and the ISI lasts 0.5 s, matching the official
 - Screen name: study object.
 - Stimulus IDs shown together: dynamic `object_image` and `study_prompt`.
 - Layout anchors: prompt `[0, 6.0]`; image `[0, -0.4]`.
-- Size/spacing: image `[10, 10]` deg; prompt height `0.55`, wrap width `24`.
+- Size/spacing: image contained in a `[10, 10]` deg box with its original aspect ratio; prompt height `0.55`, wrap width `24`.
 - Readability/overlap checks: prompt is above the image with more than 1 deg clearance.
 - Rationale: mirrors the official task's persistent phase question while keeping the object central.
 

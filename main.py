@@ -86,13 +86,14 @@ def run(options: TaskRunOptions) -> None:
 
         settings = TaskSettings.from_dict(config["task_config"])
         settings.add_subinfo(subject)
+        settings.run_mode = options.mode
         if output_dir is not None:
             settings.save_path = str(output_dir)
-        if options.mode == "qa" and output_dir is not None:
+            prefix = options.mode
             output_dir.mkdir(parents=True, exist_ok=True)
-            settings.res_file = str(output_dir / "qa_trace.csv")
-            settings.log_file = str(output_dir / "qa_psychopy.log")
-            settings.json_file = str(output_dir / "qa_settings.json")
+            settings.res_file = str(output_dir / f"{prefix}_trace.csv")
+            settings.log_file = str(output_dir / f"{prefix}_psychopy.log")
+            settings.json_file = str(output_dir / f"{prefix}_settings.json")
         settings.triggers = config["trigger_config"]
 
         triggers = (
@@ -104,11 +105,14 @@ def run(options: TaskRunOptions) -> None:
         bank = StimBank(win, config["stim_config"]).preload_all()
         settings.save_to_json()
 
+        test_keys = (settings.old_key, settings.similar_key, settings.new_key)
         study_plans, test_plans = generate_mst_session(
             asset_dir=root / "assets" / "objects",
             bin_file=root / "assets" / "set1_bins.tsv",
             items_per_test_condition=int(settings.items_per_test_condition),
             seed=int(settings.random_seed),
+            test_keys=test_keys,
+            image_box=config["stim_config"]["object_image"]["size"],
         )
         all_rows: list[dict[str, Any]] = []
         triggers.send(settings.triggers.get("experiment_start"))
@@ -142,7 +146,7 @@ def run(options: TaskRunOptions) -> None:
             sink=all_rows,
         )
 
-        results = summarize_test(all_rows)
+        results = summarize_test(all_rows, test_keys=test_keys)
         StimUnit("good_bye", win, kb, runtime=triggers).add_stim(
             bank.get_and_format(
                 "good_bye",
@@ -150,7 +154,7 @@ def run(options: TaskRunOptions) -> None:
                 recognition=f"{results['recognition']:.3f}",
                 accuracy=f"{results['accuracy']:.1%}",
                 response_rate=f"{results['response_rate']:.1%}",
-                mean_rt=f"{results['mean_rt']:.3f}",
+                mean_rt=(f"{results['mean_rt']:.3f}" if results["mean_rt"] is not None else "—"),
             )
         ).wait_and_continue(terminate=True)
         triggers.send(settings.triggers.get("experiment_end"))

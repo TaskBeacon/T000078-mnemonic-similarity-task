@@ -7,7 +7,7 @@
 | URL / Repository | https://github.com/TaskBeacon/T000078-mnemonic-similarity-task |
 | Short Description | Classic two-phase object mnemonic-discrimination task |
 | Created By | TaskBeacon |
-| Date Updated | 2026-07-27 |
+| Date Updated | 2026-12-13 |
 | PsyFlow Version | Current local runtime |
 | PsychoPy Version | Current local runtime |
 | Modality | Behavioral |
@@ -97,3 +97,7 @@ python main.py sim --config config/config_sampler_sim.yaml
 Participants completed the classic two-phase Mnemonic Similarity Task. During incidental encoding, 128 photographs of everyday objects were shown in random order, and participants classified each object as typically indoor or outdoor. The subsequent surprise recognition test presented 192 photographs in random order: one third were exact repetitions of studied objects (targets), one third were perceptually similar but nonidentical paired objects (lures), and one third were novel objects (foils). Participants classified test images as old, similar, or new. Each object was displayed for 2.0 s and followed by a 0.5-s blank interval. The Lure Discrimination Index was computed as the proportion of similar responses to lures minus the proportion of similar responses to foils. Corrected recognition was computed as the proportion of old responses to targets minus the proportion of old responses to foils.
 
 The implementation uses Set 1 from the official Stark Lab MST distribution, including its empirical five-bin lure-similarity metadata. Selected literature and complete parameter/stimulus traceability are available under `references/`.
+
+## Audit · 2026-12-13
+
+All 320 object judgments are exported, including in browser preview. The 256 distinct photographs selected from Set 1 retain their aspect ratio within a 10 by 10 degree box. The browser waits for decoding before the study block. The three configured test keys determine correct responses, LDI and REC. Study judgments are unscored. Missed test responses remain uncategorized and count in the denominator for their condition. Mean RT excludes misses and is missing without responses. The exported image_path is relative to the task root. QA and scripted simulation each use 10 trials, sampler simulation uses 15.

@@ -38,10 +38,10 @@ qa:
   output_dir: outputs/qa
   enable_scaling: true
   timing_scale: 0.1
-  min_frames: 1
+  min_frames: 5
   strict: false
   max_wait_s: 90
   acceptance_criteria:
     required_columns: [trial_id, phase, condition, pair_id, image_member, image_path, lure_bin, response_key, response_rt, correct, timed_out]
     triggers_required: true
-responder: {type: responders.task_sampler:TaskSamplerResponder, kwargs: {test_accuracy: 0.85, timeout_rate: 0.0, rt_s: 0.01}}
+responder: {type: responders.task_sampler:TaskSamplerResponder, kwargs: {test_accuracy: 0.85, timeout_rate: 0.0, rt_s: 0.001}}

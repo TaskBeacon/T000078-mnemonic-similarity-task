@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import random as _random
 from dataclasses import dataclass
 from typing import Any
 
@@ -27,7 +26,9 @@ class TaskSamplerResponder:
         self._rng = None
 
     def _draw(self) -> float:
-        return float(self._rng.random()) if hasattr(self._rng, "random") else _random.random()
+        if self._rng is None:
+            raise RuntimeError("Sampler requires a seeded PsyFlow session")
+        return float(self._rng.random())
 
     @staticmethod
     def _factors(obs: Observation) -> dict[str, Any]:

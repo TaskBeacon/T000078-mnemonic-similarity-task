@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import random
 from pathlib import Path
+from PIL import Image
 from types import MappingProxyType
 from typing import Any
 
@@ -26,10 +27,12 @@ def load_lure_bins(path: Path) -> dict[int, int]:
             if not row:
                 continue
             pair_id, lure_bin = int(row[0]), int(row[1])
+            if pair_id in bins:
+                raise ValueError("Duplicate MST pair ID")
             bins[pair_id] = lure_bin
     if set(bins) != set(range(1, 193)):
         raise ValueError("The MST Set 1 lure-bin file must contain pair IDs 1 through 192.")
-    if not set(bins.values()).issubset({1, 2, 3, 4, 5}):
+    if set(bins.values()) != {1, 2, 3, 4, 5}:
         raise ValueError("MST lure bins must be integers from 1 through 5.")
     return bins
 
@@ -57,8 +60,12 @@ def generate_mst_session(
     bin_file: Path,
     items_per_test_condition: int,
     seed: int,
+    test_keys=("v", "b", "n"),
+    image_box=(10, 10),
 ) -> tuple[list[MSTTrialPlan], list[MSTTrialPlan]]:
     """Preplan paired study/test items with disjoint target, lure, and foil IDs."""
+    if len(test_keys) != 3 or len(set(test_keys)) != 3:
+        raise ValueError("Specify distinct old, similar, and new keys")
     count = int(items_per_test_condition)
     if count < 1 or count > 64:
         raise ValueError("items_per_test_condition must be between 1 and 64.")
@@ -70,11 +77,14 @@ def generate_mst_session(
     foil_ids = remaining[:count]
     target_ids = remaining[count : 2 * count]
 
-    def image_path(pair_id: int, member: str) -> str:
+    def image_spec(pair_id: int, member: str):
         path = asset_dir / f"{pair_id:03d}{member}.jpg"
         if not path.is_file():
             raise FileNotFoundError(path)
-        return str(path.as_posix())
+        with Image.open(path) as photo:
+            width, height = photo.size
+        scale = min(image_box[0] / width, image_box[1] / height)
+        return {"image_path": path.as_posix(), "image_size": (width * scale, height * scale)}
 
     study: list[MSTTrialPlan] = []
     for pair_id in target_ids:
@@ -84,7 +94,7 @@ def generate_mst_session(
                 phase="study",
                 pair_id=pair_id,
                 image_member="a",
-                image_path=image_path(pair_id, "a"),
+                **image_spec(pair_id, "a"),
                 lure_bin=None,
                 correct_key="",
             )
@@ -96,7 +106,7 @@ def generate_mst_session(
                 phase="study",
                 pair_id=pair_id,
                 image_member="a",
-                image_path=image_path(pair_id, "a"),
+                **image_spec(pair_id, "a"),
                 lure_bin=bins[pair_id],
                 correct_key="",
             )
@@ -110,9 +120,9 @@ def generate_mst_session(
                 phase="test",
                 pair_id=pair_id,
                 image_member="a",
-                image_path=image_path(pair_id, "a"),
+                **image_spec(pair_id, "a"),
                 lure_bin=None,
-                correct_key="v",
+                correct_key=test_keys[0],
             )
         )
     for pair_id in lure_ids:
@@ -122,9 +132,9 @@ def generate_mst_session(
                 phase="test",
                 pair_id=pair_id,
                 image_member="b",
-                image_path=image_path(pair_id, "b"),
+                **image_spec(pair_id, "b"),
                 lure_bin=bins[pair_id],
-                correct_key="b",
+                correct_key=test_keys[1],
             )
         )
     for pair_id in foil_ids:
@@ -134,9 +144,9 @@ def generate_mst_session(
                 phase="test",
                 pair_id=pair_id,
                 image_member="a",
-                image_path=image_path(pair_id, "a"),
+                **image_spec(pair_id, "a"),
                 lure_bin=None,
-                correct_key="n",
+                correct_key=test_keys[2],
             )
         )
     rng.shuffle(study)
@@ -144,7 +154,8 @@ def generate_mst_session(
     return study, test
 
 
-def summarize_test(rows: list[dict[str, Any]]) -> dict[str, float]:
+def summarize_test(rows: list[dict[str, Any]], *, test_keys=("v", "b", "n")) -> dict[str, float | None]:
+    old, similar, _ = test_keys
     test_rows = [row for row in rows if row.get("phase") == "test"]
 
     def rate(response: str, condition: str) -> float:
@@ -163,9 +174,9 @@ def summarize_test(rows: list[dict[str, Any]]) -> dict[str, float]:
         if isinstance(row.get("response_rt"), (int, float))
     ]
     return {
-        "ldi": rate("b", "lure") - rate("b", "foil"),
-        "recognition": rate("v", "target") - rate("v", "foil"),
+        "ldi": rate(similar, "lure") - rate(similar, "foil"),
+        "recognition": rate(old, "target") - rate(old, "foil"),
         "accuracy": len(correct) / len(test_rows) if test_rows else 0.0,
         "response_rate": len(responded) / len(test_rows) if test_rows else 0.0,
-        "mean_rt": sum(rts) / len(rts) if rts else 0.0,
+        "mean_rt": sum(rts) / len(rts) if rts else None,
     }
